@@ -47,6 +47,7 @@ Key design decisions are:
 | `hid/key.go` | Arduino `Keyboard` key values and aliases |
 | `hid/protocol.go` | Framing, CRC, opcodes, and response decoding |
 | `hid/serial_windows.go` | Windows COM-port opening and handshake |
+| `hid/ports.go` | Shared explicit-port selection and unique-device discovery policy |
 | `hid/ports_windows.go` | VID/PID-based USB CDC discovery |
 | `hid/screen_windows.go` | Primary-display cursor coordinates |
 | `hid/firmware/leonardo/leonardo.ino` | Firmware and custom mouse HID descriptor |
@@ -198,7 +199,15 @@ mouse movement, and batched relative mouse movement.
 
 ## Go client and concurrency
 
-`Open` is Windows-only. It opens the COM port, starts a reader goroutine, and
+`Open` is Windows-only. An empty or whitespace-only port name automatically
+selects exactly one USB CDC candidate with the firmware's `046D:C223` identity.
+`FindPorts` only enumerates candidates; `ResolvePort("")` returns the unique
+candidate and its metadata without opening it. Zero or multiple candidates
+produce an error listing the matching names. Explicit names are trimmed, bypass
+discovery, and never fall back to a different device. Each new automatic
+connection enumerates again, so Windows COM-number changes need no code edits.
+
+`Open` opens the selected COM port, starts a reader goroutine, and
 requires a successful Info handshake. `NewClient` is available for tests and
 custom transports. A custom transport must support concurrent Read, Write, and
 Close, and Close must promptly unblock pending I/O.
@@ -225,7 +234,7 @@ The default write-and-acknowledgement timeout is two seconds and the default pre
 hold time is 20 ms:
 
 ```go
-device, err := hid.Open(ctx, "COM5",
+device, err := hid.Open(ctx, "", // auto-discover; use "COM5" for an explicit override
     hid.WithTimeout(3*time.Second),
     hid.WithTapDelay(15*time.Millisecond),
 )
@@ -383,6 +392,9 @@ timeouts, disconnects, cancellation cleanup, idempotent close, key validation,
 six-key rollover, chords, text chunking and normalization, Unicode rejection,
 movement and wheel chunking, button masks, actions, USB cycling, and concurrent
 command serialization.
+Discovery tests use injected port lists and transports to cover renumbering,
+USB identity filtering, missing or ambiguous boards, explicit overrides,
+cancellation, and firmware handshake rejection without opening real ports.
 
 ```powershell
 go test ./...

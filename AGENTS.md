@@ -138,6 +138,14 @@ Keep additions generic, documented, and covered by offline tests.
 
 ## HID Contracts
 
+- `FindPorts` enumerates USB CDC candidates matching firmware identity
+  `046D:C223` without opening them. `ResolvePort` trims explicit names without
+  discovery; empty names require exactly one current candidate and return useful
+  errors for zero or multiple matches. `Open(ctx, "")` uses the same discovery
+  and verifies the firmware Info handshake before returning a client. Explicit
+  ports never fall back, discovery does not probe unrelated ports, and port
+  numbers are not cached across connections. Consumers retain ownership of
+  transport lifetime and restart policy.
 - One acknowledged command is in flight at a time; the client serializes
   commands and matches responses by sequence number. Cleanup releases input
   with a bounded 250 ms context. `Press` and `Click` release in reverse order.

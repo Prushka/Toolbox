@@ -9,21 +9,6 @@ import (
 	"go.bug.st/serial/enumerator"
 )
 
-const (
-	LogitechVendorID  = "046D"
-	LogitechProductID = "C223"
-)
-
-// Port describes a matching Leonardo CDC command port.
-type Port struct {
-	Name         string
-	VID          string
-	PID          string
-	SerialNumber string
-	Manufacturer string
-	Product      string
-}
-
 // FindPorts returns USB serial ports with the firmware's Logitech VID/PID.
 // It does not open a port or generate any keyboard/mouse input.
 func FindPorts() ([]Port, error) {
@@ -31,9 +16,13 @@ func FindPorts() ([]Port, error) {
 	if err != nil {
 		return nil, fmt.Errorf("hid: enumerate serial ports: %w", err)
 	}
+	return matchingPorts(details), nil
+}
+
+func matchingPorts(details []*enumerator.PortDetails) []Port {
 	var ports []Port
 	for _, detail := range details {
-		if !detail.IsUSB || !strings.EqualFold(detail.VID, LogitechVendorID) ||
+		if detail == nil || strings.TrimSpace(detail.Name) == "" || !detail.IsUSB || !strings.EqualFold(detail.VID, LogitechVendorID) ||
 			!strings.EqualFold(detail.PID, LogitechProductID) {
 			continue
 		}
@@ -46,5 +35,5 @@ func FindPorts() ([]Port, error) {
 			Product:      detail.Product,
 		})
 	}
-	return ports, nil
+	return ports
 }

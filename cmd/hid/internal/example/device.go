@@ -34,6 +34,7 @@ func ActivateWindowByTitle(title string) error {
 
 // ResolvePort uses an explicit COM port or requires exactly one matching board.
 func ResolvePort(requested string) (hid.Port, error) {
+	requested = strings.TrimSpace(requested)
 	if requested != "" {
 		ports, err := hid.FindPorts()
 		if err == nil {
@@ -45,30 +46,7 @@ func ResolvePort(requested string) (hid.Port, error) {
 		}
 		return hid.Port{Name: requested}, nil
 	}
-	ports, err := hid.FindPorts()
-	if err != nil {
-		return hid.Port{}, err
-	}
-	return SelectPort(ports)
-}
-
-// SelectPort requires exactly one discovered board and provides useful errors.
-func SelectPort(ports []hid.Port) (hid.Port, error) {
-	if len(ports) == 1 {
-		return ports[0], nil
-	}
-	names := make([]string, len(ports))
-	for index, port := range ports {
-		names[index] = port.Name
-	}
-	detail := "none"
-	if len(names) > 0 {
-		detail = strings.Join(names, ", ")
-	}
-	return hid.Port{}, fmt.Errorf(
-		"expected exactly one %s:%s command port, found %d (%s); pass -port explicitly",
-		hid.LogitechVendorID, hid.LogitechProductID, len(ports), detail,
-	)
+	return hid.ResolvePort("")
 }
 
 // Open resolves a port and performs the firmware handshake.
