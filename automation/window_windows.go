@@ -22,6 +22,7 @@ var (
 	procIsZoomed                      = user32.NewProc("IsZoomed")
 	procShowWindow                    = user32.NewProc("ShowWindow")
 	procSetForegroundWindow           = user32.NewProc("SetForegroundWindow")
+	procSwitchToThisWindow            = user32.NewProc("SwitchToThisWindow")
 	procBringWindowToTop              = user32.NewProc("BringWindowToTop")
 	procSetWindowPos                  = user32.NewProc("SetWindowPos")
 	procGetWindowTextLength           = user32.NewProc("GetWindowTextLengthW")
@@ -155,6 +156,19 @@ func (w Window) Activate() error {
 	if ret, _, _ := procSetForegroundWindow.Call(uintptr(w.HWND)); ret == 0 {
 		return fmt.Errorf("automation: Windows denied foreground activation")
 	}
+	return nil
+}
+
+// SwitchTo requests an Alt+Tab-style task switch to this window. The optional Windows API
+// has no success result. Use ActiveWindow to verify the resulting foreground.
+func (w Window) SwitchTo() error {
+	if !w.Valid() {
+		return ErrNotFound
+	}
+	if procSwitchToThisWindow.Find() != nil {
+		return ErrUnsupported
+	}
+	procSwitchToThisWindow.Call(uintptr(w.HWND), 1)
 	return nil
 }
 

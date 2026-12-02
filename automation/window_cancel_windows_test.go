@@ -8,6 +8,12 @@ import (
 	"testing"
 )
 
+func TestSwitchToRejectsMissingWindow(t *testing.T) {
+	if err := (Window{}).SwitchTo(); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("SwitchTo missing window = %v", err)
+	}
+}
+
 func TestEnsureActiveRejectsCanceledContextBeforeWindowAccess(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

@@ -37,6 +37,7 @@ func (w Window) IsVisible() bool                     { return false }
 func (w Window) IsMinimized() bool                   { return false }
 func (w Window) IsMaximized() bool                   { return false }
 func (w Window) Activate() error                     { return ErrUnsupported }
+func (w Window) SwitchTo() error                     { return ErrUnsupported }
 func (w Window) EnsureActive(context.Context, time.Duration) error {
 	return ErrUnsupported
 }

@@ -129,6 +129,9 @@ Keep additions generic, documented, and covered by offline tests.
   Tests terminate only disposable children, never the BTD6 consumer.
 - `Window.EnsureActive` rejects cancellation before native window access and
   never reports an already-active window as successful for a canceled context.
+  `Window.SwitchTo` requests a task switch to a specific HWND. An unavailable
+  `SwitchToThisWindow` export returns `ErrUnsupported`. Consumers verify the
+  result with `ActiveWindow` and own retry timing.
 - `WaitUntil` evaluates immediately, then on a ticker, and stops on
   cancellation. Contexts and callbacks are validated rather than panicking.
   `IsContextCancellation` recognizes cancellation-only error trees and rejects

@@ -346,6 +346,7 @@ State operations are direct wrappers over normal window messages/APIs:
 | Goal | API | Notes |
 | --- | --- | --- |
 | Focus | `Window.Activate` | Restores a minimized window, brings it to top, and requests foreground activation. Windows focus-stealing rules can deny the request. |
+| Task switch | `Window.SwitchTo` | Requests a task switch to the specified window. Verify the resulting handle with `ActiveWindow`. The optional Windows API returns no success result. |
 | Show, hide, minimize, maximize, restore, close | Corresponding `Window` method | `Close` posts `WM_CLOSE`; it requests a normal close and does not force termination. |
 | Toggle | `Window.Toggle` or `ToggleWindow` | A minimized window is activated; an active window is minimized; every other existing window is activated. |
 | Move/resize | `SetBounds`, `Move`, `Resize` | Bounds are screen/window-rectangle bounds, not client bounds. Invalid or overflowing geometry is rejected. |
