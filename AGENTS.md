@@ -171,6 +171,10 @@ Keep additions generic, documented, and covered by offline tests.
     distant target and is only required where an application ignores the
     Windows cursor. `ClickPreparedWindow` clicks only if the cursor still sits
     on the prepared target.
+    Window alignment validates the target against physical primary-display
+    bounds before calibration. A prepared click checks those bounds again
+    before button-down. An unreachable target returns
+    `ErrTargetOutsidePrimaryDisplay` with its coordinates and the display size.
     Subsequent moves may reuse the calibrated raw position when cursor feedback
     and client origin match; an identical prepared target needs no new reports.
     `ResetWindowPointer` invalidates this cache when a consumer starts a new

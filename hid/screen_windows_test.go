@@ -5,10 +5,36 @@ package hid
 import (
 	"context"
 	"errors"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
 )
+
+func TestOffscreenWindowTargetSendsNoCalibrationOrClick(t *testing.T) {
+	for _, prepared := range []bool{false, true} {
+		h := newClientHarness(t, func(wireFrame) harnessResponse {
+			return harnessResponse{respond: true}
+		})
+		h.client.infoKnown = true
+		h.client.info.Capabilities = CapabilityRelativeMouse | CapabilityAbsoluteMouse
+		h.client.windowPointer = windowPointerState{valid: true}
+		var err error
+		if prepared {
+			err = h.client.ClickPreparedWindow(t.Context(), -100, 690, 720, 690, ButtonLeft)
+		} else {
+			err = h.client.MoveToWindow(t.Context(), -100, 690, 720, 690)
+		}
+		if !errors.Is(err, ErrTargetOutsidePrimaryDisplay) || !strings.Contains(err.Error(), "(-100, 690)") || h.client.windowPointer.valid {
+			t.Errorf("prepared=%t err=%v cache valid=%t", prepared, err, h.client.windowPointer.valid)
+		}
+		select {
+		case cmd := <-h.commands:
+			t.Errorf("prepared=%t: offscreen target sent command %d", prepared, cmd.code)
+		default:
+		}
+	}
+}
 
 func TestCursorFeedbackUnavailable(t *testing.T) {
 	t.Parallel()

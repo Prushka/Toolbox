@@ -22,6 +22,9 @@ var (
 	ErrClosed             = errors.New("hid: client is closed")
 	ErrUnsupported        = errors.New("hid: operation is not supported on this platform")
 	ErrWindowPointerMoved = errors.New("hid: prepared window pointer moved")
+	// ErrTargetOutsidePrimaryDisplay means the requested physical pixel cannot
+	// be addressed by the Arduino's primary-display pointer.
+	ErrTargetOutsidePrimaryDisplay = errors.New("hid: target is outside the Windows primary display")
 )
 
 // Capability describes a firmware feature.

@@ -107,6 +107,16 @@ func physicalCursorPosition() (int, int, error) {
 	return cursorPosition()
 }
 
+func primarySizeForTarget(x, y int) (int, int, error) {
+	restoreDPI := usePhysicalScreenCoordinates()
+	width, height := systemMetric(0), systemMetric(1)
+	restoreDPI()
+	if width < 2 || height < 2 || x < 0 || y < 0 || x >= width || y >= height {
+		return 0, 0, fmt.Errorf("%w: target (%d, %d), primary %dx%d", ErrTargetOutsidePrimaryDisplay, x, y, width, height)
+	}
+	return width, height, nil
+}
+
 // MoveTo jumps to a pixel on the Windows primary display using an absolute HID
 // report. Use MoveToRelative or MoveToWindow for applications that must observe
 // relative movement.
@@ -149,22 +159,16 @@ func (client *Client) moveToAbsoluteScreen(ctx context.Context, x, y int) error 
 	if !supported {
 		return errors.New("hid: firmware does not support absolute mouse input")
 	}
-	restoreDPI := usePhysicalScreenCoordinates()
-	width, _, _ := getSystemMetricsProc.Call(0)
-	height, _, _ := getSystemMetricsProc.Call(1)
-	restoreDPI()
-	if width < 2 || height < 2 {
-		return errors.New("hid: Windows returned invalid display dimensions")
-	}
-	if x < 0 || y < 0 || x >= int(width) || y >= int(height) {
-		return errors.New("hid: target is outside the Windows primary display")
-	}
-	normalizedX := uint16((uint64(x)*32767 + uint64(width-1)/2) / uint64(width-1))
-	normalizedY := uint16((uint64(y)*32767 + uint64(height-1)/2) / uint64(height-1))
 	deadline := time.Now().Add(absolutePointerSettleTimeout)
 	reportCtx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
 	reassert := func() error {
+		width, height, err := primarySizeForTarget(x, y)
+		if err != nil {
+			return err
+		}
+		normalizedX := uint16((uint64(x)*32767 + uint64(width-1)/2) / uint64(width-1))
+		normalizedY := uint16((uint64(y)*32767 + uint64(height-1)/2) / uint64(height-1))
 		return client.moveAbsoluteReport(reportCtx, normalizedX, normalizedY)
 	}
 	if err := reassert(); err != nil {
@@ -198,6 +202,13 @@ func (client *Client) MoveToWindow(ctx context.Context, screenX, screenY, client
 	}
 	client.windowPointerMu.Lock()
 	defer client.windowPointerMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, _, err := primarySizeForTarget(screenX, screenY); err != nil {
+		client.windowPointer.valid = false
+		return err
+	}
 	currentX, currentY, err := physicalCursorPosition()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
@@ -297,6 +308,14 @@ func (client *Client) ClickPreparedWindow(ctx context.Context, screenX, screenY,
 	}
 	client.windowPointerMu.Lock()
 	defer client.windowPointerMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		client.windowPointer.valid = false
+		return err
+	}
+	if _, _, err := primarySizeForTarget(screenX, screenY); err != nil {
+		client.windowPointer.valid = false
+		return err
+	}
 	currentX, currentY, err := physicalCursorPosition()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		client.windowPointer.valid = false
@@ -325,13 +344,8 @@ func (client *Client) MoveToRelative(ctx context.Context, x, y int) error {
 	restoreDPI := usePhysicalScreenCoordinates()
 	defer restoreDPI()
 
-	width, _, _ := getSystemMetricsProc.Call(0)
-	height, _, _ := getSystemMetricsProc.Call(1)
-	if width < 2 || height < 2 {
-		return errors.New("hid: Windows returned invalid display dimensions")
-	}
-	if x < 0 || y < 0 || x >= int(width) || y >= int(height) {
-		return errors.New("hid: target is outside the Windows primary display")
+	if _, _, err := primarySizeForTarget(x, y); err != nil {
+		return err
 	}
 	deadline := time.Now().Add(pointerSettleTimeout)
 	moved := false

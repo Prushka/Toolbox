@@ -295,6 +295,11 @@ its Arduino click.
 `ClickPreparedWindow` performs no movement: it clicks only when the live cursor
 still matches the exact target prepared by `MoveToWindow`, returning
 `ErrWindowPointerMoved` after another mouse changes that position.
+Window alignment checks physical primary-display bounds before moving the
+raw pointer. Prepared clicks check again before button-down. If the target
+falls outside the primary display, the error wraps
+`hid.ErrTargetOutsidePrimaryDisplay` and reports the target and display size.
+Absolute retries read the current size before normalizing the same target.
 `MoveToWindow` uses small HID deltas that stay in Windows' 1:1 range, preventing
 pointer acceleration from separating the OS cursor from raw-input applications.
 
