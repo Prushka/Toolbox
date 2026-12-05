@@ -1,0 +1,64 @@
+package hid
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+var sendInputProc = user32DLL.NewProc("SendInput")
+
+func openWindowsInput(tapDelay time.Duration) (*WindowsClient, error) {
+	if err := sendInputProc.Find(); err != nil {
+		return nil, err
+	}
+	return &WindowsClient{tapDelay: tapDelay, send: sendWindowsInputs}, nil
+}
+
+func sendWindowsInputs(inputs []windowsInput) (int, error) {
+	count, _, err := sendInputProc.Call(uintptr(len(inputs)), uintptr(unsafe.Pointer(&inputs[0])), unsafe.Sizeof(inputs[0]))
+	if count == uintptr(len(inputs)) {
+		return int(count), nil
+	}
+	if err == syscall.Errno(0) {
+		err = errors.New("Windows rejected the input")
+	}
+	return int(count), err
+}
+
+func moveWindowsPointer(ctx context.Context, x, y int, send func([]windowsInput) (int, error)) error {
+	restoreDPI := usePhysicalScreenCoordinates()
+	defer restoreDPI()
+	desktop, err := readVirtualDesktop(systemMetric)
+	if err != nil {
+		return err
+	}
+	if x < desktop.left || y < desktop.top || x >= desktop.left+desktop.width || y >= desktop.top+desktop.height {
+		return fmt.Errorf("hid: target (%d, %d) is outside the Windows desktop", x, y)
+	}
+	currentX, currentY, err := cursorPosition()
+	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if x == currentX && y == currentY {
+		return nil
+	}
+	input := mouseEvent(mouseMove|mouseAbsolute|mouseVirtualDesktop|mouseNoCoalesce, 0)
+	input.mouse.x = normalizeWindowsPixel(x-desktop.left, desktop.width)
+	input.mouse.y = normalizeWindowsPixel(y-desktop.top, desktop.height)
+	if _, err := send([]windowsInput{input}); err != nil {
+		return err
+	}
+	return waitForCursorTarget(ctx, "Windows", x, y, time.Now().Add(absolutePointerSettleTimeout), nil, true)
+}
+
+func normalizeWindowsPixel(offset, span int) int32 {
+	// Target the center of the pixel's interval in the 16-bit unit square.
+	return int32((int64(offset)*65536 + 32768) / int64(span))
+}

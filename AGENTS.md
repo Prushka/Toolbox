@@ -30,7 +30,8 @@ Keep additions generic, documented, and covered by offline tests.
   polling (`monitor*.go`, `input*.go`), timing (`timing*.go`), power requests
   (`power*.go`), continuous frame progress (`frame_progress.go`), and pinned
   process lifecycle (`process_handle*.go`). Non-Windows stubs return `ErrUnsupported`.
-- `hid/`: Arduino Leonardo keyboard/mouse over USB CDC. Framing and CRC
+- `hid/`: Windows software keyboard/mouse and Arduino Leonardo over USB CDC.
+  Windows SendInput support lives in `windows_input*.go`. Arduino framing and CRC
   (`protocol.go`), command client (`client.go`), Windows cursor alignment
   (`screen_windows.go`), actions (`actions.go`), port discovery
   (`ports_windows.go`), firmware (`firmware/leonardo/leonardo.ino`, version
@@ -141,6 +142,13 @@ Keep additions generic, documented, and covered by offline tests.
 
 ## HID Contracts
 
+- `OpenWindows(tapDelay)` uses Win32 `SendInput` for the interactive desktop.
+  It sends physical US key positions, uses virtual desktop pixels for mouse
+  movement, and supports separate cursor positioning and verified click
+  dispatch. Shifted symbols share their underlying physical key, so callers
+  provide Shift explicitly. The client tracks accepted key and button downs
+  and cleans up only its own held input. Windows marks events as synthetic.
+  Consumers own foreground and application-state checks.
 - `FindPorts` enumerates USB CDC candidates matching firmware identity
   `046D:C223` without opening them. `ResolvePort` trims explicit names without
   discovery; empty names require exactly one current candidate and return useful
@@ -201,8 +209,8 @@ Leonardo smoke test, which moves the real cursor.
 
 ## Known Limitations
 
-- `MoveTo` targets the primary display only. Multi-monitor absolute movement
-  is not implemented.
+- Arduino `Client.MoveTo` targets the primary display only. Windows
+  `WindowsClient.MoveTo` supports physical coordinates on the virtual desktop.
 - `PrintWindow` capture of DirectX or Vulkan surfaces is unreliable; prefer
   visible capture and keep the target window unobscured.
 - A disconnected desktop may expose a `WinDisc` fallback monitor while

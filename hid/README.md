@@ -1,6 +1,25 @@
-# Arduino Leonardo HID library
+# Keyboard and mouse input
 
-The `hid` package controls an Arduino Leonardo from Go on Windows. The Leonardo appears as a
+## Windows software input
+
+`hid.OpenWindows(100 * time.Millisecond)` opens a Win32 SendInput client
+without a serial port or driver. The duration controls how long `Press` and
+`Click` hold an input down. Use `KeyDown`/`KeyUp` and
+`ButtonDown`/`ButtonUp` for explicit holds. The client tracks its own held
+input and releases it on `Close`. Check the cleanup error.
+
+`MoveTo` takes physical virtual-desktop pixel coordinates, including negative
+monitor positions. `ClickPrepared` checks the cursor again before clicking.
+Key values use US physical positions. Pass Shift explicitly for shifted
+symbols and capitalization. `Scroll` uses wheel detents.
+
+Windows delivers synthetic input to the interactive desktop, subject to
+foreground focus and integrity level. Applications may reject synthetic input
+or require hardware raw reports. Use the Arduino client for hardware reports.
+
+## Arduino Leonardo HID
+
+The Arduino client controls an Arduino Leonardo from Go on Windows. The Leonardo appears as a
 USB keyboard and mouse, while its native USB CDC interface carries commands
 from the Go process. No virtual input driver is installed: input reports
 originate from the ATmega32U4 USB device.
