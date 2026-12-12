@@ -52,10 +52,33 @@ func moveWindowsPointer(ctx context.Context, x, y int, send func([]windowsInput)
 	input := mouseEvent(mouseMove|mouseAbsolute|mouseVirtualDesktop|mouseNoCoalesce, 0)
 	input.mouse.x = normalizeWindowsPixel(x-desktop.left, desktop.width)
 	input.mouse.y = normalizeWindowsPixel(y-desktop.top, desktop.height)
-	if _, err := send([]windowsInput{input}); err != nil {
+	move := func() error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		_, err := send([]windowsInput{input})
 		return err
 	}
-	return waitForCursorTarget(ctx, "Windows", x, y, time.Now().Add(absolutePointerSettleTimeout), nil, true)
+	if err := move(); err != nil {
+		return err
+	}
+	reassert := func() error {
+		// Only resend the same movement. ClickPrepared still verifies the
+		// cursor before sending a button event.
+		return reassertWindowsPointer(desktop, systemMetric, move)
+	}
+	return waitForCursorTarget(ctx, "Windows", x, y, time.Now().Add(absolutePointerSettleTimeout), reassert, true)
+}
+
+func reassertWindowsPointer(desktop virtualDesktop, metric func(int) int, move func() error) error {
+	currentDesktop, err := readVirtualDesktop(metric)
+	if err != nil {
+		return err
+	}
+	if desktop != currentDesktop {
+		return errors.New("hid: Windows desktop bounds changed during cursor movement")
+	}
+	return move()
 }
 
 func normalizeWindowsPixel(offset, span int) int32 {

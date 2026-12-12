@@ -84,6 +84,28 @@ func TestWaitForCursorTargetRequiresCalibrationFeedback(t *testing.T) {
 	}
 }
 
+func TestWindowsPointerRetryRequiresSameDesktop(t *testing.T) {
+	t.Parallel()
+	desktop := virtualDesktop{left: -1920, width: 3840, height: 1080}
+	metrics := map[int]int{smXVirtualScreen: desktop.left, smCXVirtualScreen: desktop.width, smCYVirtualScreen: desktop.height}
+	metric := func(index int) int { return metrics[index] }
+	sent := 0
+	rejected := errors.New("movement rejected")
+	move := func() error { sent++; return rejected }
+	if err := reassertWindowsPointer(desktop, metric, move); !errors.Is(err, rejected) || sent != 1 {
+		t.Fatalf("unchanged desktop: sent=%d, err=%v", sent, err)
+	}
+	metrics[smXVirtualScreen] = 0
+	if err := reassertWindowsPointer(desktop, metric, move); err == nil || sent != 1 {
+		t.Fatalf("changed origin: sent=%d, err=%v", sent, err)
+	}
+	metrics[smXVirtualScreen] = desktop.left
+	metrics[smCXVirtualScreen] = 0
+	if err := reassertWindowsPointer(desktop, metric, move); err == nil || sent != 1 {
+		t.Fatalf("invalid bounds: sent=%d, err=%v", sent, err)
+	}
+}
+
 func TestWaitForCursorTargetAllowsFiveSecondFeedbackStall(t *testing.T) {
 	t.Parallel()
 	start := time.Unix(0, 0)

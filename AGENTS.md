@@ -145,7 +145,10 @@ Keep additions generic, documented, and covered by offline tests.
 - `OpenWindows(tapDelay)` uses Win32 `SendInput` for the interactive desktop.
   It sends physical US key positions, uses virtual desktop pixels for mouse
   movement, and supports separate cursor positioning and verified click
-  dispatch. Shifted symbols share their underlying physical key, so callers
+  dispatch. If cursor feedback stays off target after one second, it may
+  resend the same movement within the seven-second settle deadline. It
+  requires unchanged virtual desktop bounds and never retries a click.
+  Shifted symbols share their underlying physical key, so callers
   provide Shift explicitly. The client tracks accepted key and button downs
   and cleans up only its own held input. Windows marks events as synthetic.
   Consumers own foreground and application-state checks.

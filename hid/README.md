@@ -9,7 +9,10 @@ without a serial port or driver. The duration controls how long `Press` and
 input and releases it on `Close`. Check the cleanup error.
 
 `MoveTo` takes physical virtual-desktop pixel coordinates, including negative
-monitor positions. `ClickPrepared` checks the cursor again before clicking.
+monitor positions. If the cursor is off target after one second, `MoveTo`
+can repeat the same movement within its seven-second deadline while virtual
+desktop bounds remain unchanged. It never repeats a click. `ClickPrepared`
+checks the cursor again before clicking.
 Key values use US physical positions. Pass Shift explicitly for shifted
 symbols and capitalization. `Scroll` uses wheel detents.
 
