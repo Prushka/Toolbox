@@ -6,6 +6,13 @@ changes: package contracts, API decisions, verification steps, hardware
 behavior, or known limitations. Replace stale facts instead of appending a
 changelog. Do not record timestamps, process IDs, or command output.
 
+## Git workflow
+
+Always commit each logical change as you complete it. Include its tests and
+documentation in the same commit. When the task is done, push the commits
+in every repository you changed and verify that each remote branch matches
+the local commit.
+
 ## Project
 
 - Repository: `C:\Users\dan\GolandProjects\Toolbox`
